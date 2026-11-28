@@ -40,11 +40,7 @@ CAST_FUNC = {
 
 # helper function to connect to the database using psycopg (the adapter for PostgreSQL)
 def connect() -> psycopg.Connection:
-    return psycopg.connect(host="localhost",
-    port=5432,
-    dbname="PLACEHOLDEr",
-    user="PLACEHOLDER",
-    password="PLACEHOLDER")  # libpq reads PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD, PGSSLMODE
+    return psycopg.connect(connect_timeout=10)
 
 # helper function to run the sql files
 def run_sql_file(conn: psycopg.Connection, name: str) -> None:
