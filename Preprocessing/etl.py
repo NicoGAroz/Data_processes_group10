@@ -40,7 +40,9 @@ CAST_FUNC = {
 
 # helper function to connect to the database using psycopg (the adapter for PostgreSQL)
 def connect() -> psycopg.Connection:
-    return psycopg.connect(connect_timeout=10)
+    conn = psycopg.connect(connect_timeout=10)
+    conn.execute("SET DateStyle TO 'ISO, MDY'")
+    return conn
 
 # helper function to run the sql files
 def run_sql_file(conn: psycopg.Connection, name: str) -> None:
