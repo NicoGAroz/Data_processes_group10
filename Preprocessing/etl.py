@@ -3,10 +3,11 @@
 MOVER preprocessing pipeline on PostgreSQL.
 
   python etl.py init                                         schemas, helper functions, typed raw tables
-  python etl.py load-csv --file data/patient_information.csv  MOVER delivery (CSV) -> raw, with type gate
+  python etl.py load-csv --file patient_information.csv      MOVER delivery (CSV) -> raw, with type gate
+  python etl.py load-csv --file patient_history.csv          MOVER delivery (CSV) -> raw, with type gate
   python etl.py load-ehr --table patient_history --query-file queries/patient_history.sql
                                                              EHR database -> raw, no CSV in between
-  python etl.py transform                                    raw -> clean -> mart (sql/02..04)
+  python etl.py transform                                    raw -> clean -> mart 
   python etl.py checks                                       quality tests (exit code 1 on FAIL)
 
 Connection settings come from the environment / .env (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD).
@@ -118,7 +119,7 @@ def cmd_load_csv(args) -> None:
             (table, path.name, sha),
         ).fetchone()[0]
 
-        # 3) COPY into a text staging table (never fails on content, only on structure)
+        # 3) copy into a text staging table (never fails on content, only on structure)
         stage_cols = ", ".join(f'"{h}" text' for h in header)
         conn.execute(f"CREATE TEMP TABLE _stage ({stage_cols}) ON COMMIT DROP")
         copy_cols = ", ".join(f'"{h}"' for h in header)

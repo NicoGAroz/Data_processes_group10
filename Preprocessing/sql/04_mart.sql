@@ -1,14 +1,13 @@
 -- =====================================================================
 -- 04_mart.sql : target layer for the models
---   mart.patient_history_features : ONE row per patient (history aggregated BEFORE any join)
---   mart.model_dataset            : ONE row per surgery = features + target (icu)
--- Joining the raw history to surgeries would multiply every surgery by ~10 rows.
+--   mart.patient_history_features : one row per patient (history aggregated before any join)
+--   mart.model_dataset            : one row per surgery = features + target (icu)
 -- =====================================================================
 DROP TABLE IF EXISTS mart.model_dataset CASCADE;
 DROP TABLE IF EXISTS mart.patient_history_features CASCADE;
 
--- Row-level comorbidity flags (heuristic: ICD-9 prefix OR keyword in the name).
--- Keywords also cover diagnoses without a code (about a quarter of the history rows).
+-- Row-level comorbidity flags (heuristic: ICD-9 prefix or keyword in the name).
+-- Keywords also cover diagnoses without a code.
 CREATE TEMP TABLE _hflags ON COMMIT DROP AS
 SELECT
     h.mrn, h.dx_code, h.dx_name, h.icd9_chapter, h.is_acute_or_postop,
@@ -79,8 +78,7 @@ FROM (
 
 ALTER TABLE mart.patient_history_features ADD PRIMARY KEY (mrn);
 
--- Model dataset: one row per surgery. Only information available BEFORE surgery
--- (discharge, length of stay, OR-out and anaesthesia-stop times are deliberately absent).
+-- Model dataset: one row per surgery. Only information available before surgery
 CREATE TABLE mart.model_dataset AS
 SELECT
     s.log_id,
@@ -89,7 +87,7 @@ SELECT
     extract(year  FROM s.surgery_date)::smallint AS surgery_year,
     extract(month FROM s.surgery_date)::smallint AS surgery_month,
     extract(isodow FROM s.surgery_date)::smallint AS surgery_dow,
-    s.icu_admission                               AS icu,            -- TARGET
+    s.icu_admission                               AS icu,            -- target variable
     s.is_elective_proxy,
     s.age_years, s.sex, s.height_cm, s.weight_kg, s.bmi,
     CASE WHEN s.height_cm IS NULL
