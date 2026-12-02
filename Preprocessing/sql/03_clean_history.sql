@@ -65,8 +65,7 @@ SELECT
             END
         ELSE 'other'
     END AS icd9_chapter,
-    -- TODO: AVOIDING LEAKAGE. The surgeries have no date, therefore we don't know if they are pre-, peri- or postoperative.
-    -- Current placeholder: 
+    -- The surgeries have no date, therefore we don't know if they are pre-, peri- or postoperative.
     -- Heuristic: acute events, trauma, procedure complications, "S/P" and post-operative states.
     -- They may have been recorded AFTER the surgery, so they are not preoperative information.
     (COALESCE(d.dx_code ~ '^99[6-9]', false)

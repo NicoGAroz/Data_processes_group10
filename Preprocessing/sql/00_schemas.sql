@@ -2,7 +2,7 @@
 -- 00_schemas.sql : layers, roles, helper functions, ETL log tables
 --   raw   = typed copy of what was delivered (no cleaning)
 --   clean = deduplicated, standardised, one row per business entity
---   mart  = target schema / model-ready tables
+--   mart  = target schema for the models
 --   etl   = load log, rule log, helper functions
 -- =====================================================================
 CREATE SCHEMA IF NOT EXISTS raw;

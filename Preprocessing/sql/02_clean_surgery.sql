@@ -1,7 +1,6 @@
 -- =====================================================================
 -- 02_clean_surgery.sql : raw.patient_information -> clean.surgery
 -- Grain: one row per surgery (log_id). Every rule logs its row count to etl.rule_log.
--- Rebuilds from the latest load of the raw table, so it can be re-run at any time.
 -- =====================================================================
 DROP TABLE IF EXISTS clean.surgery CASCADE;
 
@@ -38,7 +37,7 @@ SELECT
     in_or_dttm, out_or_dttm, an_start_datetime, an_stop_datetime
 FROM _raw;
 
--- S02 exact duplicates (after normalisation, so whitespace-only differences collapse too)
+-- S02 remove exact duplicates 
 CREATE TEMP TABLE _dedup ON COMMIT DROP AS
 SELECT DISTINCT * FROM _norm;
 
@@ -46,7 +45,7 @@ INSERT INTO etl.rule_log (rule_id, description, rows_affected)
 SELECT 'S02', 'exact duplicate rows removed',
        (SELECT count(*) FROM _norm) - (SELECT count(*) FROM _dedup);
 
--- S03 a log_id that belongs to more than one patient cannot be trusted: drop all its versions
+-- S03 drop all versions of log_id's that belong to more than one patient
 CREATE TEMP TABLE _multi ON COMMIT DROP AS
 SELECT log_id FROM _dedup
 WHERE log_id IS NOT NULL
@@ -84,7 +83,7 @@ SELECT 'S04', 'conflicting versions of a log_id dropped (most complete kept)',
        - (SELECT count(*) FROM _kept);
 
 -- S05 height: text '5'' 6' (feet, inches) -> centimetres
---     weight: raw weight is in ounces -> kilograms 
+--     weight: ounces -> kilograms 
 CREATE TEMP TABLE _parsed ON COMMIT DROP AS
 SELECT k.*,
        CASE WHEN hp.parts IS NOT NULL
@@ -115,8 +114,9 @@ SELECT 'S06c', 'bmi outside 10-80 (set to NULL)',
                           AND NOT (weight_kg / ((height_cm / 100.0) ^ 2) BETWEEN 10 AND 80))
 FROM _typed;
 
--- S07 final typed table: ICU label, age (renamed from birth_date), BMI, ordinal ASA class,
---     data-quality flags, elective proxy
+-- S07 final typed table: ICU label, age (renamed from birth_date because this is a more descriptive name), BMI, ordinal ASA class,
+--     data-quality flags, elective proxy(ASA 5/6 are never elective, but the export has no elective/urgent field, so we need to define a proxy rule. In a real hospital, this 
+--     would be defined by the clinicians, but for now we use a placeholder rule that is not clinically valid)
 CREATE TABLE clean.surgery AS
 SELECT
     t.log_id,
@@ -140,7 +140,7 @@ SELECT
     t.primary_procedure_nm                                                          AS procedure_nm,
     t.hosp_admsn_time,
     t.in_or_dttm, t.out_or_dttm, t.an_start_datetime, t.an_stop_datetime,
-    -- post-surgery columns: kept for analysis, NEVER used as model features
+    -- post-surgery columns: kept for analysis, not used as model features because they are not known at the time of surgery
     t.hosp_disch_time, t.los, t.disch_disp_c, t.disch_disp,
     -- quality flags
    CASE
@@ -152,8 +152,6 @@ SELECT
     THEN 1
     ELSE 0
 END::smallint AS ts_order_issue,
-    -- TODO scope rule: ASA 5/6 (moribund, brain dead) are never elective. CURRENT RULE IS ONLY PLACEHOLDER!
-    -- The export has no elective/urgent field: We need to define this rule!
      CASE
     WHEN t.asa_rating IS NULL
          OR t.asa_rating NOT IN ('Moribund', 'Brain Dead')

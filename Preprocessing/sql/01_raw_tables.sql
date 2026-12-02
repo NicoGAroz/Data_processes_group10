@@ -1,9 +1,5 @@
 -- =====================================================================
 -- 01_raw_tables.sql : raw layer with real data types
--- Nothing is cleaned here. The loader validates the types at the door
--- (a value that cannot be cast stops the load and is reported).
--- Columns that are text or oddly encoded in the SOURCE stay as delivered
--- (see comments) and are fixed by named rules in the clean layer.
 -- =====================================================================
 CREATE TABLE IF NOT EXISTS raw.patient_information (
     log_id               text,
@@ -17,7 +13,7 @@ CREATE TABLE IF NOT EXISTS raw.patient_information (
     surgery_date         date,
     birth_date           integer,    -- source defect: holds the age in years, not a date
     height               text,       -- source defect: text such as 5' 6 (feet and inches)
-    weight               numeric,    -- source: apparently ounces
+    weight               numeric,    -- source uses ounces
     sex                  text,
     primary_anes_type_nm text,
     asa_rating_c         numeric,
