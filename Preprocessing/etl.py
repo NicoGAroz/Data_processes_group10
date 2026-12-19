@@ -5,8 +5,6 @@ MOVER preprocessing pipeline on PostgreSQL.
   python etl.py init                                         schemas, helper functions, typed raw tables
   python etl.py load-csv --file patient_information.csv      MOVER delivery (CSV) -> raw, with type gate
   python etl.py load-csv --file patient_history.csv          MOVER delivery (CSV) -> raw, with type gate
-  python etl.py load-ehr --table patient_history --query-file queries/patient_history.sql
-                                                             EHR database -> raw, no CSV in between
   python etl.py transform                                    raw -> clean -> mart 
   python etl.py checks                                       quality tests (exit code 1 on FAIL)
 
@@ -41,7 +39,7 @@ CAST_FUNC = {
 
 # helper function to connect to the database using psycopg (the adapter for PostgreSQL)
 def connect() -> psycopg.Connection:
-    conn = psycopg.connect(connect_timeout=10)
+    conn = psycopg.connect(connect_timeout=10, host="localhost")
     conn.execute("SET DateStyle TO 'ISO, MDY'")
     return conn
 
@@ -166,49 +164,6 @@ def cmd_load_csv(args) -> None:
         print(f"{path.name}: {n_rows:,} rows loaded into raw.{table} (load_id {load_id})")
 
 
-# --------------------------------------------------------------------------- EHR -> raw (no CSV)
-# Stream the result of a SQL query on the EHR database straight into the raw table. Therefore no types are lost due to CSV conversion 
-def cmd_load_ehr(args) -> None:
-    from sqlalchemy import create_engine
-
-    url = os.environ.get("EHR_DATABASE_URL")
-    if not url:
-        sys.exit("Set EHR_DATABASE_URL in .env (read-only account on the EHR database).")
-    query_path = Path(args.query_file)
-    query = query_path.read_text(encoding="utf-8")
-    table = args.table
-
-    with connect() as conn:
-        names = [n for n, _ in raw_columns(conn, table)]
-        load_id = conn.execute(
-            "INSERT INTO etl.load_log (table_name, source_file, file_sha256) VALUES (%s, %s, %s) RETURNING load_id",
-            (table, f"ehr:{query_path.name}", hashlib.sha256(query.encode()).hexdigest()),
-        ).fetchone()[0]
-
-        src = create_engine(url)
-        n_rows = 0
-        with src.connect() as sc:
-            result = sc.execution_options(stream_results=True).exec_driver_sql(query)
-            keys = [k.lower() for k in result.keys()]
-            if set(keys) != set(names) or len(keys) != len(names):
-                conn.rollback()
-                sys.exit(
-                    f"Query columns do not match raw.{table}.\n"
-                    f"  missing: {sorted(set(names) - set(keys))}  unexpected: {sorted(set(keys) - set(names))}"
-                )
-            order = [keys.index(n) for n in names]
-            with conn.cursor() as cur:
-                with cur.copy(
-                    f"COPY raw.{table} ({', '.join(names)}, _load_id, _source_file) FROM STDIN"
-                ) as copy:
-                    for row in result:
-                        copy.write_row([row[i] for i in order] + [load_id, f"ehr:{query_path.name}"])
-                        n_rows += 1
-        conn.execute("UPDATE etl.load_log SET rows_loaded = %s WHERE load_id = %s", (n_rows, load_id))
-        conn.commit()
-        print(f"EHR query {query_path.name}: {n_rows:,} rows loaded into raw.{table} (load_id {load_id})")
-
-
 # --------------------------------------------------------------------------- transform
 #The ETL rules are run as defined in the sql files. First, the surgery table and history table are cleaned and then put into the target layers 
 def cmd_transform(args) -> None:
@@ -220,7 +175,7 @@ def cmd_transform(args) -> None:
         conn.execute("TRUNCATE etl.rule_log")
         conn.commit()
         print("Running ETL rules")
-        for f in ("02_clean_surgery.sql", "03_clean_history.sql", "04_mart.sql"):
+        for f in ("02_clean_surgery.sql", "03_clean_history.sql", "04_mart.sql", "05_star_schema.sql"):
             run_sql_file(conn, f)
         print("\nRule log (rows affected per rule):")
         for rule_id, desc, n in conn.execute(
@@ -311,11 +266,6 @@ def main() -> None:
     s.add_argument("--table", help="raw table name (default: file name without extension)")
     s.add_argument("--force", action="store_true", help="load again even if the same file was already loaded")
     s.set_defaults(func=cmd_load_csv)
-
-    s = sub.add_parser("load-ehr")
-    s.add_argument("--table", required=True)
-    s.add_argument("--query-file", required=True)
-    s.set_defaults(func=cmd_load_ehr)
 
     sub.add_parser("transform").set_defaults(func=cmd_transform)
     sub.add_parser("checks").set_defaults(func=cmd_checks)

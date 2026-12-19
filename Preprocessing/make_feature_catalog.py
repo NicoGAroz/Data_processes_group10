@@ -61,7 +61,7 @@ CAT = {
     "age_years": ("Demographics", f"{PI}.BIRTH_DATE", "column holds age in years (top-coded at 90); outside 0-120 -> NULL", "Yes", ""),
     "sex": ("Demographics", f"{PI}.SEX", "Male / Female; 'Unknown' -> NULL", "Yes", ""),
     "height_cm": ("Demographics", f"{PI}.HEIGHT", "text feet+inches -> cm; unparseable or outside 120-230 cm -> NULL", "Assumed yes", "measured / self-reported at pre-op?"),
-    "weight_kg": ("Demographics", f"{PI}.WEIGHT", "ounces -> kg (x 0.0283495); outside 20-350 kg -> NULL", "Assumed yes", "UNIT ASSUMPTION: confirm ounces in the MOVER documentation"),
+    "weight_kg": ("Demographics", f"{PI}.WEIGHT", "ounces -> kg (x 0.0283495); outside 20-350 kg -> NULL", "Assumed yes", "UNIT OUNCES"),
     "bmi": ("Demographics", f"{PI}.HEIGHT, WEIGHT", "weight_kg / (height_cm/100)^2; outside 10-80 -> NULL", "Assumed yes", "missing whenever height or weight is missing"),
     "procedure_nm": ("Procedure", f"{PI}.PRIMARY_PROCEDURE_NM", "upper-case, trimmed; rare names pooled in the model (min. frequency)", "To verify", "planned or performed procedure? WP1: ICU risk depends on surgery type"),
     "surgery_month": ("Calendar", f"{PI}.SURGERY_DATE", "month of the surgery date", "Yes", ""),

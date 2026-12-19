@@ -1,0 +1,110 @@
+﻿table_name;column_name;data_type;nullable;description
+bridge_patient_diagnosis;patient_key;integer;False;
+bridge_patient_diagnosis;diagnosis_key;integer;False;
+dim_anesthesia;anesthesia_key;integer;False;
+dim_anesthesia;anes_type;text;True;
+dim_anesthesia;is_unknown;boolean;False;
+dim_asa;asa_key;smallint;False;
+dim_asa;asa_class;smallint;True;
+dim_asa;asa_label;text;True;
+dim_asa;is_elective_proxy;smallint;False;PLACEHOLDER scope rule: 0 for ASA 5 (moribund) and 6 (brain dead).
+dim_asa;is_unknown;boolean;False;
+dim_date;date_key;integer;False;
+dim_date;full_date;date;True;
+dim_date;year;smallint;True;
+dim_date;quarter;smallint;True;
+dim_date;month;smallint;True;
+dim_date;month_name;text;True;
+dim_date;day_of_month;smallint;True;
+dim_date;iso_week;smallint;True;
+dim_date;iso_dow;smallint;True;
+dim_date;dow_name;text;True;
+dim_date;is_weekend;boolean;True;
+dim_diagnosis;diagnosis_key;integer;False;
+dim_diagnosis;dx_code;text;True;
+dim_diagnosis;dx_name;text;False;
+dim_diagnosis;dx_code_key;text;True;
+dim_diagnosis;icd9_chapter;text;True;
+dim_diagnosis;is_acute_or_postop;boolean;True;
+dim_patient;patient_key;integer;False;
+dim_patient;mrn;text;False;
+dim_patient;sex;text;True;
+dim_patient_class;patient_class_key;integer;False;
+dim_patient_class;patient_class_group;text;True;
+dim_patient_class;patient_class_name;text;True;
+dim_patient_class;is_unknown;boolean;False;
+dim_patient_history;history_key;integer;False;
+dim_patient_history;mrn;text;True;
+dim_patient_history;has_history;smallint;False;
+dim_patient_history;n_dx_chronic;integer;False;
+dim_patient_history;n_dx_coded;integer;False;
+dim_patient_history;n_dx_uncoded;integer;False;
+dim_patient_history;n_dx_acute_postop;integer;False;Leakage probe: acute / post-surgical diagnoses. Never use as a feature.
+dim_patient_history;n_dx_neoplasms;integer;False;
+dim_patient_history;n_dx_endocrine;integer;False;
+dim_patient_history;n_dx_blood;integer;False;
+dim_patient_history;n_dx_mental;integer;False;
+dim_patient_history;n_dx_nervous;integer;False;
+dim_patient_history;n_dx_circulatory;integer;False;
+dim_patient_history;n_dx_respiratory;integer;False;
+dim_patient_history;n_dx_digestive;integer;False;
+dim_patient_history;n_dx_genitourinary;integer;False;
+dim_patient_history;n_dx_musculoskeletal;integer;False;
+dim_patient_history;comorb_hypertension;integer;False;
+dim_patient_history;comorb_diabetes;integer;False;
+dim_patient_history;comorb_cad;integer;False;
+dim_patient_history;comorb_heart_failure;integer;False;
+dim_patient_history;comorb_arrhythmia;integer;False;
+dim_patient_history;comorb_chronic_lung;integer;False;
+dim_patient_history;comorb_ckd;integer;False;
+dim_patient_history;comorb_liver;integer;False;
+dim_patient_history;comorb_cancer;integer;False;
+dim_patient_history;comorb_sleep_apnea;integer;False;
+dim_patient_history;comorb_obesity;integer;False;
+dim_patient_history;comorb_cerebrovascular;integer;False;
+dim_patient_history;comorb_dementia;integer;False;
+dim_patient_history;comorb_mood_anxiety;integer;False;
+dim_patient_history;comorb_hypothyroid;integer;False;
+dim_patient_history;comorb_anemia;integer;False;
+dim_patient_history;n_comorb;integer;False;
+dim_procedure;procedure_key;integer;False;
+dim_procedure;procedure_name;text;True;
+dim_procedure;n_surgeries;integer;True;
+dim_procedure;is_common;boolean;True;TRUE if the procedure has at least 400 surgeries (WP1 partition strategy). Count only, no ICU rate.
+dim_procedure;procedure_group;text;True;
+dim_procedure;is_unknown;boolean;False;
+fact_prediction;prediction_key;bigint;False;
+fact_prediction;surgery_key;bigint;False;
+fact_prediction;model_version;text;False;
+fact_prediction;scored_at;timestamp with time zone;False;
+fact_prediction;p_icu;real;False;
+fact_prediction;threshold;real;True;
+fact_prediction;predicted_icu;smallint;True;
+fact_surgery;surgery_key;bigint;False;
+fact_surgery;log_id;text;False;Surgery identifier from MOVER (degenerate dimension, natural key).
+fact_surgery;date_key;integer;False;
+fact_surgery;patient_key;integer;False;
+fact_surgery;history_key;integer;False;
+fact_surgery;procedure_key;integer;False;
+fact_surgery;asa_key;smallint;False;
+fact_surgery;anesthesia_key;integer;False;
+fact_surgery;patient_class_key;integer;False;
+fact_surgery;age_years;smallint;True;Age in years at surgery (source column BIRTH_DATE holds age, top-coded at 90).
+fact_surgery;height_cm;numeric;True;"Height in cm from feet+inches text; outside 120-230 cm set to NULL."
+fact_surgery;weight_kg;numeric;True;"Weight in kg (source in ounces, assumption to confirm); outside 20-350 kg set to NULL."
+fact_surgery;bmi;numeric;True;"weight_kg / (height_cm/100)^2; outside 10-80 set to NULL."
+fact_surgery;preop_days;integer;True;"Days from hospital admission to surgery; NULL if admission is after surgery or unknown."
+fact_surgery;icu_admission;smallint;False;TARGET: 1 = ICU admission, 0 = none (ICU_ADMIN_FLAG Yes/No).
+fact_surgery_postop;surgery_key;bigint;False;
+fact_surgery_postop;hosp_admsn_time;timestamp without time zone;True;
+fact_surgery_postop;hosp_disch_time;timestamp without time zone;True;
+fact_surgery_postop;los_days;numeric;True;Length of stay (post-surgery, leakage if used as a feature).
+fact_surgery_postop;disch_disp_c;numeric;True;
+fact_surgery_postop;disch_disp;text;True;
+fact_surgery_postop;in_or_dttm;timestamp without time zone;True;
+fact_surgery_postop;out_or_dttm;timestamp without time zone;True;
+fact_surgery_postop;an_start_datetime;timestamp without time zone;True;
+fact_surgery_postop;an_stop_datetime;timestamp without time zone;True;
+fact_surgery_postop;or_minutes;integer;True;
+fact_surgery_postop;ts_order_issue;smallint;True;
+fact_surgery_postop;surgery_date_mismatch;smallint;True;
