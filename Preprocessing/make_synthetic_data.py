@@ -1,9 +1,8 @@
-#!/usr/bin/env python3
 """
 Creates SYNTHETIC files with the same columns and the same quirks as the MOVER tables
 (height as feet/inches text, weight in ounces, age in BIRTH_DATE, duplicates, conflicting
 LOG_IDs, trailing spaces, placeholder codes, history repeated per surgery, no history dates).
-Use it to dry-run the whole pipeline before touching real data. NOT real patients.
+Used to dry-run the whole pipeline before touching real data. NOT real patients.
 
   python tools/make_synthetic_data.py --n 6000 --out synthetic
 """

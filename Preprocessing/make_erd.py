@@ -8,9 +8,6 @@ match the database.
   python make_erd.py --max-attrs 0    keys only (smallest diagram)       --max-attrs -1   all columns
   python make_erd.py --no-dictionary  diagram only
 
-Output (folder results/ next to your .env): star_schema.mmd, star_schema.md, data_dictionary.csv (+ .xlsx if openpyxl is installed)
-Picture: paste star_schema.mmd into https://mermaid.live and export PNG/SVG (names only, no data).
-Connection: the same .env as etl.py (PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD). No password in the code.
 """
 import argparse
 import csv
