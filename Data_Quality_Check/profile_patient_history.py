@@ -1,8 +1,7 @@
 """
 Profiling script for the MOVER EPIC patient history table.
 Columns: mrn, diagnosis_code, dx_name
-Assumed grain: one row per patient per diagnosis (many rows per patient).
-Optional: set SURGERY_PATH to also check the link to patient_information.
+Grain: one row per patient per diagnosis (many rows per patient).
 """
 import os
 import pandas as pd

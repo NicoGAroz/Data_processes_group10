@@ -1,7 +1,6 @@
 """
 Profiling script for the MOVER EPIC patient information table.
-Grain assumed: one row per surgery (LOG_ID). Patient key: MRN.
-Adjust PATH to your file. Column names are the ones you provided.
+Grain: one row per surgery (LOG_ID). Patient key: MRN.
 """
 import pandas as pd
 import numpy as np
